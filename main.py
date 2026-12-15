@@ -26,6 +26,18 @@ def main() -> None:
     for marker in ("Excel 365", "FILTER", "COUNTIFS", "Example",
                    "Use when:", "Traps:", "No duplicates"):
         assert marker in TEXT, f"missing marker: {marker}"
+    # Read-back self-check: replay the example table through the same
+    # rule the formula encodes (vendor+amount+date count > 1, vendor
+    # non-blank) and confirm the stated result, near-miss included.
+    from collections import Counter
+
+    rows = [tuple(part.strip() for part in line.split("|"))
+            for line in TEXT.splitlines()
+            if " | " in line and not line.startswith("Example")]
+    assert len(rows) == 4, rows
+    counts = Counter(rows)
+    flagged = [row for row in rows if row[0] and counts[row] > 1]
+    assert flagged == [("Acme", "1200", "2026-12-01")] * 2, flagged
     out = os.environ.get("OUTPUT_DIR", "/output")
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, "entry.txt")
